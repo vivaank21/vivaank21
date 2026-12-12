@@ -1,105 +1,276 @@
-name: Generate snake
+name: Generate Cyber-Snake
+
 on:
   schedule:
     - cron: "0 0 * * *"
   workflow_dispatch:
   push:
     branches: [main]
+
 permissions:
   contents: write
+
 jobs:
   snake:
     runs-on: ubuntu-latest
     steps:
-      - name: Draw the snake
+      - name: Generate Enhanced SVG Snake
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          USER: ${{ github.repository_owner }}
         run: |
           cat > snake.py <<'PY'
           import json, math, os, random, urllib.request
 
           def fetch():
-              q = 'query($u:String!){user(login:$u){contributionsCollection{contributionCalendar{totalContributions weeks{contributionDays{contributionCount weekday}}}}}}'
-              body = json.dumps({'query': q, 'variables': {'u': 'vivaank21'}}).encode()
-              req = urllib.request.Request('https://api.github.com/graphql', body, {'Authorization': 'bearer ' + os.environ['TOKEN']})
+              q = '''
+              query($u:String!) {
+                user(login:$u) {
+                  contributionsCollection {
+                    contributionCalendar {
+                      totalContributions
+                      weeks {
+                        contributionDays {
+                          contributionCount
+                          weekday
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+              '''
+              body = json.dumps({'query': q, 'variables': {'u': os.environ['USER']}}).encode()
+              req = urllib.request.Request(
+                  'https://api.github.com/graphql',
+                  body,
+                  {'Authorization': 'bearer ' + os.environ['TOKEN'], 'User-Agent': 'CyberSnake-Gen'}
+              )
               return json.load(urllib.request.urlopen(req))['data']['user']['contributionsCollection']['contributionCalendar']
 
           cal = fetch()
-          random.seed(7)
-          X, Y, S = 70, 110, 20                       # grid origin and spacing
+          random.seed(42)
 
-          # Slithering route: along each row, U-turn, then loop back underneath
+          # Canvas & Grid Geometry
+          W, H = 1200, 340
+          X, Y, S = 74, 118, 20
           cols = len(cal['weeks'])
           right = X + (cols - 1) * S
+
+          # Build smooth boustrophedon (slithering) path + return loop
           pts = []
           for row in range(7):
-              y, d = Y + row * S, 1 if row % 2 == 0 else -1
+              y = Y + row * S
+              d = 1 if row % 2 == 0 else -1
               x0, x1 = (X, right) if d == 1 else (right, X)
-              for i in range(201):
-                  x = x0 + (x1 - x0) * i / 200
-                  pts.append((x, y + 4 * math.sin(x / 17) * math.sin(math.pi * i / 200)))
+              steps = 240
+              for i in range(steps + 1):
+                  t = i / steps
+                  x = x0 + (x1 - x0) * t
+                  # Organic sinusoidal slither tapered at corners
+                  wobble = 3.8 * math.sin(x / 16.0) * math.sin(math.pi * t)
+                  pts.append((x, y + wobble))
               if row < 6:
-                  for i in range(1, 16):
-                      a = math.pi * i / 16
-                      pts.append((x1 + d * 10 * math.sin(a), y + 10 - 10 * math.cos(a)))
-          bottom = Y + 6 * S
-          pts += [(right + 28, bottom + 8), (right + 22, bottom + 30), (right, bottom + 36)]
-          pts += [(right - (right - X) * i / 100, bottom + 36 + 5 * math.sin(i / 3)) for i in range(1, 101)]
-          pts += [(X - 24, bottom + 28), (X - 34, bottom - 20), (X - 34, Y + 20), (X - 24, Y + 2), (X, Y)]
+                  for i in range(1, 21):
+                      a = math.pi * i / 21
+                      pts.append((x1 + d * 11 * math.sin(a), y + 10 - 10 * math.cos(a)))
 
-          dist = [0]
+          # Smooth under-grid return loop back to start
+          bottom = Y + 6 * S
+          pts += [(right + 28, bottom + 10), (right + 20, bottom + 34), (right - 10, bottom + 40)]
+          for i in range(1, 121):
+              t = i / 120
+              x = (right - 10) - ((right - 10) - (X + 10)) * t
+              y = bottom + 40 + 4.5 * math.sin(t * math.pi * 8)
+              pts.append((x, y))
+          pts += [(X - 24, bottom + 32), (X - 36, bottom - 15), (X - 36, Y + 15), (X - 24, Y - 2), (X, Y)]
+
+          # Arc-length parameterization for constant velocity
+          dist = [0.0]
           for a, b in zip(pts, pts[1:]):
               dist.append(dist[-1] + math.dist(a, b))
-          speed = 110
-          dur = dist[-1] / speed
-          path = 'M' + ' L'.join(f'{x:.1f} {y:.1f}' for x, y in pts)
+          total_dist = dist[-1]
+          speed = 115.0
+          dur = total_dist / speed
+          path_d = 'M' + ' L'.join(f'{x:.1f} {y:.1f}' for x, y in pts)
 
-          o = ['<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1200 320">',
-               '<defs><radialGradient id="skin" cx=".4" cy=".35" r=".7"><stop stop-color="#B9DB62"/><stop offset=".55" stop-color="#5C8F2E"/><stop offset="1" stop-color="#24400F"/></radialGradient>'
-               '<linearGradient id="t" x1="0" x2="1"><stop stop-color="#A3E635"/><stop offset="1" stop-color="#22D3EE"/></linearGradient>'
-               f'<path id="route" d="{path}"/></defs>',
-               '<rect x="2" y="2" width="1196" height="316" rx="22" fill="#08130F" stroke="#29472F" stroke-width="2"/>']
-          for _ in range(50):
-              o.append(f'<circle cx="{random.randint(20,1180)}" cy="{random.randint(20,300)}" r="1.6" fill="#D9F99D" opacity=".1"><animate attributeName="opacity" values=".1;.9;.1" dur="{random.uniform(2,5):.1f}s" repeatCount="indefinite"/></circle>')
-          o.append(f'<text x="600" y="58" text-anchor="middle" font-family="Segoe UI,sans-serif" font-size="30" font-weight="800" fill="url(#t)">{cal["totalContributions"]} contributions on the menu</text>')
+          svg = [
+              f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 {W} {H}" width="100%">',
+              '<defs>',
+              # Background & Border Gradients
+              '<linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">'
+              '<stop offset="0%" stop-color="#060B14"/><stop offset="50%" stop-color="#09131D"/><stop offset="100%" stop-color="#050911"/>'
+              '</linearGradient>',
+              '<linearGradient id="borderGrad" x1="0" y1="0" x2="1" y2="0">'
+              '<stop offset="0%" stop-color="#10B981" stop-opacity="0.6"/><stop offset="50%" stop-color="#06B6D4" stop-opacity="0.9"/><stop offset="100%" stop-color="#8B5CF6" stop-opacity="0.6"/>'
+              '</linearGradient>',
+              '<linearGradient id="titleGrad" x1="0" y1="0" x2="1" y2="0">'
+              '<stop offset="0%" stop-color="#34D399"/><stop offset="50%" stop-color="#22D3EE"/><stop offset="100%" stop-color="#A78BFA"/>'
+              '</linearGradient>',
+              # Snake Skin 3D Radial Gradient
+              '<radialGradient id="snakeSkin" cx="35%" cy="30%" r="70%">'
+              '<stop offset="0%" stop-color="#D9F99D"/><stop offset="45%" stop-color="#10B981"/><stop offset="85%" stop-color="#065F46"/><stop offset="100%" stop-color="#022C22"/>'
+              '</radialGradient>',
+              # Glow Filters
+              '<filter id="neonGlow" x="-40%" y="-40%" width="180%" height="180%">'
+              '<feGaussianBlur stdDeviation="3.5" result="blur"/>'
+              '<feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>'
+              '</filter>',
+              '<filter id="softGlow" x="-30%" y="-30%" width="160%" height="160%">'
+              '<feGaussianBlur stdDeviation="2" result="blur"/>'
+              '<feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>'
+              '</filter>',
+              # Subtle Cyber Grid Pattern
+              '<pattern id="cyberGrid" width="40" height="40" patternUnits="userSpaceOnUse">'
+              '<path d="M 40 0 L 0 0 0 40" fill="none" stroke="#1E293B" stroke-width="0.6" stroke-opacity="0.45"/>'
+              '</pattern>',
+              f'<path id="route" d="{path_d}"/>',
+              '</defs>',
 
+              # Main Card Frame
+              f'<rect x="2" y="2" width="{W-4}" height="{H-4}" rx="20" fill="url(#bgGrad)" stroke="url(#borderGrad)" stroke-width="2"/>',
+              f'<rect x="2" y="2" width="{W-4}" height="{H-4}" rx="20" fill="url(#cyberGrid)"/>',
+              # Inner Glass Panel behind Contribution Graph
+              f'<rect x="46" y="94" width="{W-92}" height="172" rx="14" fill="#0B1622" fill-opacity="0.7" stroke="#1E293B" stroke-width="1"/>'
+          ]
+
+          # Ambient Floating Bioluminescent Particles
+          for _ in range(45):
+              px, py = random.randint(25, W - 25), random.randint(20, H - 20)
+              pr = random.uniform(1.0, 2.2)
+              pcol = random.choice(['#34D399', '#22D3EE', '#A78BFA'])
+              pdur = random.uniform(2.5, 6.0)
+              svg.append(
+                  f'<circle cx="{px}" cy="{py}" r="{pr:.1f}" fill="{pcol}" opacity="0.1">'
+                  f'<animate attributeName="opacity" values="0.05;0.75;0.05" dur="{pdur:.1f}s" repeatCount="indefinite"/>'
+                  f'</circle>'
+              )
+
+          # Top HUD Header
+          total_c = f"{cal['totalContributions']:,}"
+          user_handle = os.environ['USER']
+          svg.append(
+              f'<rect x="46" y="24" width="330" height="44" rx="10" fill="#0F172A" stroke="#1E293B" stroke-width="1.2"/>'
+              f'<circle cx="68" cy="46" r="5" fill="#10B981" filter="url(#softGlow)">'
+              f'<animate attributeName="opacity" values="1;0.3;1" dur="2s" repeatCount="indefinite"/></circle>'
+              f'<text x="84" y="51" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="14" font-weight="700" fill="#94A3B8">@{user_handle}</text>'
+              f'<text x="600" y="54" text-anchor="middle" font-family="Segoe UI,system-ui,-apple-system,sans-serif" font-size="24" font-weight="800" letter-spacing="0.5" fill="url(#titleGrad)" filter="url(#softGlow)">'
+              f'{total_c} CONTRIBUTIONS CONSUMED</text>'
+          )
+
+          # Energy Tier Legend (Top Right)
+          legend_cols = ['#1E293B', '#0E7490', '#06B6D4', '#F43F5E', '#FBBF24']
+          svg.append('<text x="975" y="50" font-family="ui-monospace,monospace" font-size="11" fill="#64748B">ENERGY</text>')
+          for idx, lcol in enumerate(legend_cols):
+              lx = 1028 + idx * 20
+              svg.append(f'<rect x="{lx}" y="39" width="13" height="13" rx="3.5" fill="{lcol}"/>')
+
+          # Faint Dotted Guide Track
+          svg.append(f'<path d="{path_d}" fill="none" stroke="#1E293B" stroke-width="1.5" stroke-dasharray="3 6" opacity="0.5"/>')
+
+          # Contribution Cells + Shockwave Eat Animations
           for c, week in enumerate(cal['weeks']):
               for day in week['contributionDays']:
-                  x, y, n = X + c * S, Y + day['weekday'] * S, day['contributionCount']
-                  o.append(f'<rect x="{x-7}" y="{y-7}" width="14" height="14" rx="4" fill="#132219"/>')
-                  if n:
+                  x = X + c * S
+                  y = Y + day['weekday'] * S
+                  n = day['contributionCount']
+                  # Base empty socket
+                  svg.append(f'<rect x="{x-7}" y="{y-7}" width="14" height="14" rx="4" fill="#111C2B" stroke="#1E293B" stroke-width="0.8"/>')
+                  if n > 0:
                       near = min(range(len(pts)), key=lambda i: math.dist(pts[i], (x, y)))
-                      k = min(max(dist[near] / dist[-1], .001), .999)
-                      col = '#7F1D4E' if n < 2 else '#BE185D' if n < 4 else '#F43F5E' if n < 8 else '#FDA4AF'
-                      o.append(f'<circle cx="{x}" cy="{y}" r="6" fill="{col}"><animate attributeName="r" values="6;0;0" keyTimes="0;{k:.4f};1" calcMode="discrete" dur="{dur:.2f}s" repeatCount="indefinite"/></circle>')
+                      k = min(max(dist[near] / total_dist, 0.002), 0.996)
+                      k_burst = min(k + 0.018, 0.999)
+
+                      if n < 2:
+                          col, r_orb = '#06B6D4', 5.2
+                      elif n < 5:
+                          col, r_orb = '#3B82F6', 5.8
+                      elif n < 10:
+                          col, r_orb = '#F43F5E', 6.4
+                      else:
+                          col, r_orb = '#FBBF24', 7.0
+
+                      # Glowing Energy Orb (vanishes on contact)
+                      svg.append(
+                          f'<circle cx="{x}" cy="{y}" r="{r_orb}" fill="{col}" filter="url(#softGlow)">'
+                          f'<animate attributeName="r" values="{r_orb};{r_orb};0;0" keyTimes="0;{k:.4f};{k+0.001:.4f};1" dur="{dur:.2f}s" repeatCount="indefinite"/>'
+                          f'</circle>'
+                      )
+                      # Shockwave Burst Ring on Consumption
+                      svg.append(
+                          f'<circle cx="{x}" cy="{y}" r="2" fill="none" stroke="{col}" stroke-width="1.8" opacity="0">'
+                          f'<animate attributeName="r" values="2;2;15;15" keyTimes="0;{k:.4f};{k_burst:.4f};1" dur="{dur:.2f}s" repeatCount="indefinite"/>'
+                          f'<animate attributeName="opacity" values="0;0;0.95;0;0" keyTimes="0;{k:.4f};{k+0.003:.4f};{k_burst:.4f};1" dur="{dur:.2f}s" repeatCount="indefinite"/>'
+                          f'</circle>'
+                      )
 
           def follow(lag, inner):
-              return (f'<g>{inner}<animateMotion dur="{dur:.2f}s" begin="{lag / speed - dur:.3f}s" repeatCount="indefinite" rotate="auto">'
-                      '<mpath xlink:href="#route"/></animateMotion></g>')
+              begin_t = (lag / speed) - dur
+              return (
+                  f'<g>{inner}'
+                  f'<animateMotion dur="{dur:.2f}s" begin="{begin_t:.3f}s" repeatCount="indefinite" rotate="auto">'
+                  f'<mpath xlink:href="#route"/>'
+                  f'</animateMotion></g>'
+              )
 
-          N = 56
-          for i in range(N, 0, -1):                   # tail first, so the head sits on top
-              r = 9 if i < N * .55 else 1.5 + 7.5 * (N - i) / (N * .45)
-              part = f'<circle r="{r:.1f}" fill="url(#skin)" stroke="#1B300C" stroke-width=".8"/>'
-              if i % 4 == 0:
-                  part += f'<path d="M{-r*.6:.1f} 0L0 {-r*.55:.1f}L{r*.6:.1f} 0L0 {r*.55:.1f}Z" fill="#E3C558" stroke="#2A1F08" stroke-width="1.2"/>'
-              o.append(follow(i * 4.6, part))
+          # Articulated Viper Body (Tail to Neck)
+          N = 64
+          for i in range(N, 0, -1):
+              ratio = i / N
+              if ratio < 0.15:
+                  r = 7.5 + (ratio / 0.15) * 2.2
+              elif ratio < 0.55:
+                  r = 9.7
+              else:
+                  r = 1.4 + 8.3 * ((1.0 - ratio) / 0.45)
 
-          tongue = ('<path d="M15 0H25L31 -4M25 0L31 4" fill="none" stroke="#FF3B5C" stroke-width="1.8" stroke-linecap="round">'
-                    '<animate attributeName="opacity" values="0;0;1;0;1;0" keyTimes="0;.6;.68;.76;.84;1" dur="1.4s" repeatCount="indefinite"/></path>')
-          head = tongue + '<path d="M-8 -9C0 -14 13 -10 18 -3Q20 0 18 3C13 10 0 14 -8 9Q-12 0 -8 -9Z" fill="url(#skin)" stroke="#1B300C" stroke-width="1.2"/>'
-          head += '<path d="M-6 0Q4 -3 12 0Q4 3 -6 0Z" fill="#2F5214"/>'
+              part = f'<circle r="{r:.2f}" fill="url(#snakeSkin)" stroke="#022C22" stroke-width="0.9"/>'
+              # Dorsal Diamond Scales & Spine Ridge
+              if i % 4 == 0 and ratio < 0.88:
+                  part += (
+                      f'<path d="M{-r*0.65:.1f} 0 L0 {-r*0.58:.1f} L{r*0.65:.1f} 0 L0 {r*0.58:.1f} Z" '
+                      f'fill="#FBBF24" fill-opacity="0.85" stroke="#064E3B" stroke-width="0.9"/>'
+                  )
+              elif i % 2 == 0 and ratio < 0.92:
+                  part += f'<circle r="{r*0.25:.1f}" fill="#A7F3D0" opacity="0.45"/>'
+
+              svg.append(follow(i * 4.1, part))
+
+          # Sculpted Viper Head with Glowing Eyes & Flicking Bifurcated Tongue
+          tongue = (
+              '<path d="M16 0 H26 L33 -4.5 M26 0 L33 4.5" fill="none" stroke="#FB7185" stroke-width="1.9" stroke-linecap="round" filter="url(#softGlow)">'
+              '<animate attributeName="opacity" values="0;0;1;0;1;0" keyTimes="0;0.58;0.65;0.73;0.81;1" dur="1.5s" repeatCount="indefinite"/>'
+              '</path>'
+          )
+          head = (
+              tongue +
+              # Head Armor Shield
+              '<path d="M-9 -9.5 C1 -15 15 -10.5 20 -3.5 Q22.5 0 20 3.5 C15 10.5 1 15 -9 9.5 Q-13 0 -9 -9.5 Z" '
+              'fill="url(#snakeSkin)" stroke="#022C22" stroke-width="1.2"/>'
+              # Crown Ridge Detail
+              '<path d="M-6 0 Q4 -4 14 0 Q4 4 -6 0 Z" fill="#064E3B" stroke="#34D399" stroke-width="0.6"/>'
+          )
           for s in (-1, 1):
-              head += (f'<circle cx="5" cy="{s*6.5}" r="3.6" fill="#FACC15" stroke="#1B300C"/>'
-                       f'<ellipse cx="5.5" cy="{s*6.5}" rx="2.6" ry=".9" fill="#0B0B05"/><circle cx="6.5" cy="{s*6.5-1}" r=".8" fill="#fff"/>'
-                       f'<circle cx="15" cy="{s*3}" r="1" fill="#14240A"/>')
-          o.append(follow(0, f'<g transform="scale(1.15)">{head}</g>'))
-          o.append('</svg>')
+              head += (
+                  # Glowing Amber/Gold Iris + Vertical Reptile Slit + Specular Glint
+                  f'<circle cx="5.5" cy="{s*6.8}" r="3.8" fill="#FACC15" stroke="#022C22" stroke-width="0.9" filter="url(#softGlow)"/>'
+                  f'<ellipse cx="6.0" cy="{s*6.8}" rx="2.7" ry="0.85" fill="#090D16"/>'
+                  f'<circle cx="7.0" cy="{s*6.8 - 1.1}" r="0.9" fill="#FFFFFF"/>'
+                  # Nostril Pit
+                  f'<circle cx="16.5" cy="{s*2.8}" r="1.0" fill="#022C22"/>'
+              )
+
+          svg.append(follow(0, f'<g transform="scale(1.18)">{head}</g>'))
+          svg.append('</svg>')
+
           os.makedirs('dist', exist_ok=True)
-          open('dist/snake.svg', 'w').write(''.join(o))
+          with open('dist/snake.svg', 'w') as f:
+              f.write(''.join(svg))
           PY
           python3 snake.py
-      - uses: crazy-max/ghaction-github-pages@v4
+
+      - name: Deploy SVG to output branch
+        uses: crazy-max/ghaction-github-pages@v4
         with:
           target_branch: output
           build_dir: dist
