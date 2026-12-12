@@ -51,13 +51,12 @@ jobs:
           cal = fetch()
           random.seed(1337)
 
-          # Canvas & Grid Geometry
           W, H = 1200, 340
           X, Y, S = 74, 118, 20
           cols = len(cal['weeks'])
           right = X + (cols - 1) * S
 
-          # Trajectory slithering path across rows + under-grid sweep back
+          # Slithering path across all 7 rows + under-grid slingshot loop
           pts = []
           for row in range(7):
               y = Y + row * S
@@ -67,16 +66,13 @@ jobs:
               for i in range(steps + 1):
                   t = i / steps
                   x = x0 + (x1 - x0) * t
-                  # Gentle sinusoidal cosmic wobble
                   wobble = 3.5 * math.sin(x / 14.0) * math.sin(math.pi * t)
                   pts.append((x, y + wobble))
               if row < 6:
-                  # Smooth corner U-turn
                   for i in range(1, 16):
                       a = math.pi * i / 16
                       pts.append((x1 + d * 10.5 * math.sin(a), y + 10 - 10 * math.cos(a)))
 
-          # High-speed return slingshot underneath the calendar
           bottom = Y + 6 * S
           pts += [(right + 26, bottom + 10), (right + 18, bottom + 32), (right - 8, bottom + 38)]
           for i in range(1, 101):
@@ -86,7 +82,6 @@ jobs:
               pts.append((x, y))
           pts += [(X - 22, bottom + 30), (X - 34, bottom - 12), (X - 34, Y + 12), (X - 22, Y - 2), (X, Y)]
 
-          # Arc-length parametrization for continuous uniform motion
           dist = [0.0]
           for a, b in zip(pts, pts[1:]):
               dist.append(dist[-1] + math.dist(a, b))
@@ -98,7 +93,6 @@ jobs:
           svg = [
               f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 {W} {H}" width="100%">',
               '<defs>',
-              # Deep Space Gradient & Glowing Accents
               '<linearGradient id="spaceBg" x1="0" y1="0" x2="1" y2="1">'
               '<stop offset="0%" stop-color="#030712"/><stop offset="45%" stop-color="#070E1B"/><stop offset="100%" stop-color="#02050A"/>'
               '</linearGradient>',
@@ -108,18 +102,14 @@ jobs:
               '<linearGradient id="titleGrad" x1="0" y1="0" x2="1" y2="0">'
               '<stop offset="0%" stop-color="#67E8F9"/><stop offset="40%" stop-color="#38BDF8"/><stop offset="100%" stop-color="#A78BFA"/>'
               '</linearGradient>',
-              # Comet Head & Tail Radial Gradients
-              '<radialGradient id="cometCore" cx="40%" cy="40%" r="60%">'
+              '<radialGradient id="cometCore" cx="35%" cy="35%" r="65%">'
               '<stop offset="0%" stop-color="#FFFFFF"/><stop offset="30%" stop-color="#67E8F9"/><stop offset="70%" stop-color="#2563EB"/><stop offset="100%" stop-color="#1E1B4B"/>'
               '</radialGradient>',
-              '<linearGradient id="tailGrad" x1="1" y1="0" x2="0" y2="0">'
-              '<stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.95"/>'
-              '<stop offset="15%" stop-color="#67E8F9" stop-opacity="0.85"/>'
-              '<stop offset="45%" stop-color="#2563EB" stop-opacity="0.6"/>'
-              '<stop offset="85%" stop-color="#8B5CF6" stop-opacity="0.2"/>'
-              '<stop offset="100%" stop-color="#7C3AED" stop-opacity="0"/>'
+              '<linearGradient id="tailRibbon" x1="1" y1="0" x2="0" y2="0">'
+              '<stop offset="0%" stop-color="#67E8F9" stop-opacity="0.85"/>'
+              '<stop offset="50%" stop-color="#3B82F6" stop-opacity="0.45"/>'
+              '<stop offset="100%" stop-color="#8B5CF6" stop-opacity="0"/>'
               '</linearGradient>',
-              # Intense Plasma Glow Filters
               '<filter id="cometGlow" x="-60%" y="-60%" width="220%" height="220%">'
               '<feGaussianBlur in="SourceGraphic" stdDeviation="5" result="blur1"/>'
               '<feGaussianBlur in="SourceGraphic" stdDeviation="2.5" result="blur2"/>'
@@ -129,21 +119,18 @@ jobs:
               '<feGaussianBlur in="SourceGraphic" stdDeviation="2" result="blur"/>'
               '<feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>'
               '</filter>',
-              # Starfield grid pattern
               '<pattern id="starGrid" width="60" height="60" patternUnits="userSpaceOnUse">'
               '<path d="M 60 0 L 0 0 0 60" fill="none" stroke="#1E293B" stroke-width="0.5" stroke-opacity="0.35"/>'
               '</pattern>',
               f'<path id="route" d="{path_d}"/>',
               '</defs>',
 
-              # Main Canvas Frame
               f'<rect x="2" y="2" width="{W-4}" height="{H-4}" rx="22" fill="url(#spaceBg)" stroke="url(#frameGrad)" stroke-width="2"/>',
               f'<rect x="2" y="2" width="{W-4}" height="{H-4}" rx="22" fill="url(#starGrid)"/>',
-              # Glass panel backdrop for the calendar
               f'<rect x="46" y="94" width="{W-92}" height="172" rx="14" fill="#060C17" fill-opacity="0.75" stroke="#1E293B" stroke-width="1.2"/>'
           ]
 
-          # Background Space Dust & Twinkling Stars
+          # Background twinkling stars
           for _ in range(55):
               sx, sy = random.randint(25, W - 25), random.randint(20, H - 20)
               sr = random.uniform(0.8, 2.0)
@@ -155,7 +142,7 @@ jobs:
                   f'</circle>'
               )
 
-          # Header Dashboard HUD
+          # Top HUD & Yield Legend
           total_c = f"{cal['totalContributions']:,}"
           user_handle = os.environ['USER']
           svg.append(
@@ -167,7 +154,95 @@ jobs:
               f'{total_c} CONTRIBUTIONS HARVESTED</text>'
           )
 
-          # Energy Spectrum Legend (Top Right)
           legend_cols = ['#111C2D', '#0369A1', '#0284C7', '#06B6D4', '#F43F5E', '#FBBF24']
           svg.append('<text x="965" y="49" font-family="ui-monospace,monospace" font-size="10.5" fill="#64748B">YIELD</text>')
-          for idx,
+          for idx, lcol in enumerate(legend_cols):
+              lx = 1018 + idx * 20
+              svg.append(f'<rect x="{lx}" y="39" width="13" height="13" rx="3.5" fill="{lcol}"/>')
+
+          # Faint route guide line
+          svg.append(f'<path d="{path_d}" fill="none" stroke="#1E293B" stroke-width="1.4" stroke-dasharray="3 6" opacity="0.45"/>')
+
+          # Contribution nodes + impact shockwave on harvest
+          for c, week in enumerate(cal['weeks']):
+              for day in week['contributionDays']:
+                  x = X + c * S
+                  y = Y + day['weekday'] * S
+                  n = day['contributionCount']
+                  svg.append(f'<rect x="{x-7}" y="{y-7}" width="14" height="14" rx="4" fill="#111C2D" stroke="#1E293B" stroke-width="0.8"/>')
+                  if n > 0:
+                      near = min(range(len(pts)), key=lambda i: math.dist(pts[i], (x, y)))
+                      k = min(max(dist[near] / total_dist, 0.002), 0.994)
+                      k_after = min(k + 0.001, 0.995)
+                      k_burst = min(k + 0.022, 0.999)
+
+                      if n < 2:
+                          col, r_orb = '#06B6D4', 5.0
+                      elif n < 5:
+                          col, r_orb = '#38BDF8', 5.7
+                      elif n < 10:
+                          col, r_orb = '#F43F5E', 6.3
+                      else:
+                          col, r_orb = '#FBBF24', 6.9
+
+                      svg.append(
+                          f'<circle cx="{x}" cy="{y}" r="{r_orb}" fill="{col}" filter="url(#sparkGlow)">'
+                          f'<animate attributeName="r" values="{r_orb};{r_orb};0;0" keyTimes="0;{k:.4f};{k_after:.4f};1" dur="{dur:.2f}s" repeatCount="indefinite"/>'
+                          f'</circle>'
+                      )
+                      svg.append(
+                          f'<circle cx="{x}" cy="{y}" r="2" fill="none" stroke="{col}" stroke-width="1.8" opacity="0">'
+                          f'<animate attributeName="r" values="2;2;15;15" keyTimes="0;{k:.4f};{k_burst:.4f};1" dur="{dur:.2f}s" repeatCount="indefinite"/>'
+                          f'<animate attributeName="opacity" values="0;0;0.95;0;0" keyTimes="0;{k:.4f};{k_after:.4f};{k_burst:.4f};1" dur="{dur:.2f}s" repeatCount="indefinite"/>'
+                          f'</circle>'
+                      )
+
+          def follow(lag, inner):
+              begin_t = (lag / speed) - dur
+              return (
+                  f'<g>{inner}'
+                  f'<animateMotion dur="{dur:.2f}s" begin="{begin_t:.3f}s" repeatCount="indefinite" rotate="auto">'
+                  f'<mpath xlink:href="#route"/>'
+                  f'</animateMotion></g>'
+              )
+
+          # Trailing dust & spark particles along the comet wake
+          for p_idx in range(18):
+              lag = 12 + p_idx * 7.5
+              fade = max(0.12, 1.0 - p_idx / 19.0)
+              rad = max(1.1, 4.2 * fade)
+              y_jit = random.uniform(-7.5, 7.5) * fade
+              p_col = '#67E8F9' if p_idx < 6 else ('#38BDF8' if p_idx < 12 else '#A78BFA')
+              spark = (
+                  f'<circle cx="{-lag*0.45:.1f}" cy="{y_jit:.1f}" r="{rad:.1f}" '
+                  f'fill="{p_col}" opacity="{fade*0.75:.2f}" filter="url(#sparkGlow)"/>'
+              )
+              svg.append(follow(lag, spark))
+
+          # Tapered comet plasma wake + mining nose cone
+          wake = (
+              '<polygon points="0,-7 -78,-2.5 -105,0 -78,2.5 0,7" fill="url(#tailRibbon)" filter="url(#cometGlow)"/>'
+              '<polygon points="0,-4 -46,-1.2 -58,0 -46,1.2 0,4" fill="#E0F2FE" opacity="0.75"/>'
+          )
+          head = (
+              wake +
+              '<circle cx="0" cy="0" r="10.5" fill="url(#cometCore)" filter="url(#cometGlow)"/>'
+              '<polygon points="15,0 6,-4.5 8.5,0 6,4.5" fill="#FBBF24" stroke="#FFFFFF" stroke-width="0.6"/>'
+              '<circle cx="2.5" cy="-2.5" r="3.2" fill="#FFFFFF" opacity="0.9"/>'
+          )
+          svg.append(follow(0, head))
+          svg.append('</svg>')
+
+          os.makedirs('dist', exist_ok=True)
+          with open('dist/comet-miner.svg', 'w') as f:
+              f.write(''.join(svg))
+          PY
+          python3 miner.py
+
+      - name: Deploy SVG to output branch
+        uses: crazy-max/ghaction-github-pages@v4
+        with:
+          target_branch: output
+          build_dir: dist
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
