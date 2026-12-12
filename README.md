@@ -20,7 +20,15 @@
 <img width="49%" src="https://streak-stats.demolab.com/?user=vivaank21&theme=tokyonight&hide_border=true" alt="Contribution streak" />
 <img width="49%" src="https://github-stats-extended.vercel.app/api/top-langs/?username=vivaank21&layout=compact&theme=tokyonight&hide_border=true" alt="Top languages" />
 
-<img width="100%" src="https://raw.githubusercontent.com/vivaank21/vivaank21/output/snake.svg" alt="Snake eating my contribution graph" />
+<img src="./h-contributions.svg" width="100%" alt="Contribution journey" />
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/vivaank21/vivaank21/output/snake-dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/vivaank21/vivaank21/output/snake.svg" />
+  <img width="100%" src="https://raw.githubusercontent.com/vivaank21/vivaank21/output/snake.svg" alt="A snake animated through Vivaank's GitHub contribution graph" />
+</picture>
+
+<a href="https://raw.githubusercontent.com/vivaank21/vivaank21/output/snake.gif"><img src="https://img.shields.io/badge/Watch-Animation-8B6CFF?style=for-the-badge&logo=github&logoColor=white" alt="Watch the animated snake" /></a>
 
 <img src="./h-connect.svg" width="100%" alt="Let’s connect" />
 <a href="https://github.com/vivaank21"><img src="https://img.shields.io/badge/GitHub-vivaank21-181717?style=for-the-badge&logo=github" alt="GitHub" /></a>
