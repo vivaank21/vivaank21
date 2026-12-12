@@ -20,7 +20,7 @@
 <img width="49%" src="https://streak-stats.demolab.com/?user=vivaank21&theme=tokyonight&hide_border=true" alt="Contribution streak" />
 <img width="49%" src="https://github-stats-extended.vercel.app/api/top-langs/?username=vivaank21&layout=compact&theme=tokyonight&hide_border=true" alt="Top languages" />
 
-<img width="100%" src="https://raw.githubusercontent.com/vivaank21/vivaank21/output/comet-miner.svg" alt="Snake eating my contribution graph" />
+<img width="100%" src="https://raw.githubusercontent.com/vivaank21/vivaank21/output/snake.svg" alt="Snake eating my contribution graph" />
 
 <img src="./h-connect.svg" width="100%" alt="Let’s connect" />
 <a href="https://github.com/vivaank21"><img src="https://img.shields.io/badge/GitHub-vivaank21-181717?style=for-the-badge&logo=github" alt="GitHub" /></a>
