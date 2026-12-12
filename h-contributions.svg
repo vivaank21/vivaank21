@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 80" role="img" aria-label="Contribution journey">
+  <defs>
+    <linearGradient id="g" x1="0" x2="1">
+      <stop stop-color="#8B6CFF"/>
+      <stop offset="1" stop-color="#22D3EE"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="80" rx="20" fill="#080F20"/>
+  <rect x=".5" y=".5" width="1199" height="79" rx="19.5" fill="none" stroke="#263659"/>
+  <circle cx="58" cy="40" r="18" fill="none" stroke="#8B6CFF" stroke-width="3" opacity=".7"/>
+  <circle cx="58" cy="40" r="5" fill="#22D3EE"/>
+  <text x="600" y="49" font-family="Segoe UI,system-ui,sans-serif" font-size="38" fill="url(#g)" text-anchor="middle" font-weight="800">Contribution journey</text>
+  <rect x="420" y="66" width="360" height="3" rx="1.5" fill="#263659"/>
+  <rect x="420" y="66" width="92" height="3" rx="1.5" fill="#22D3EE">
+    <animate attributeName="x" values="420;688;420" dur="4s" repeatCount="indefinite"/>
+  </rect>
+</svg>
