@@ -15,8 +15,33 @@ jobs:
         with:
           github_user_name: vivaank21
           outputs: |
-            dist/snake.svg
-            dist/snake-dark.svg?palette=github-dark
+            dist/raw.svg?color_snake=#22D3EE&color_dots=#17233F,#35286E,#5B43B8,#8B6CFF,#C4B5FD
+      - name: Add the designed frame
+        run: |
+          cat > frame.py <<'PY'
+          import re, random
+          raw = open('dist/raw.svg').read()
+          raw = raw[raw.index('<svg'):]
+          tag = re.match(r'<svg[^>]*>', raw).group(0)
+          box = re.search(r'viewBox="([^"]+)"', tag).group(1)
+          snake = f'<svg x="40" y="92" width="1120" height="245" viewBox="{box}">' + raw[len(tag):]
+          random.seed(7)
+          stars = ''.join(
+              f'<circle class="fx-star" cx="{random.randint(20,1180)}" cy="{random.randint(20,350)}" r="{random.choice([1,1.5,2])}" fill="#C4B5FD" style="animation-delay:-{random.random()*3:.1f}s"/>'
+              for _ in range(45))
+          frame = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 370">
+          <style>.fx-star{{animation:fx-tw 3s ease-in-out infinite}}@keyframes fx-tw{{50%{{opacity:.1}}}}
+          .fx-run{{stroke-dasharray:14 86;animation:fx-run 6s linear infinite}}@keyframes fx-run{{to{{stroke-dashoffset:-100}}}}</style>
+          <defs><linearGradient id="fx-g" x1="0" x2="1"><stop stop-color="#8B6CFF"/><stop offset="1" stop-color="#22D3EE"/></linearGradient></defs>
+          <rect x="3" y="3" width="1194" height="364" rx="22" fill="#080F20" stroke="#263659" stroke-width="2"/>
+          {stars}
+          <rect class="fx-run" x="3" y="3" width="1194" height="364" rx="22" pathLength="100" fill="none" stroke="url(#fx-g)" stroke-width="5"/>
+          <text x="600" y="58" text-anchor="middle" font-family="Segoe UI,sans-serif" font-size="34" font-weight="800" fill="url(#fx-g)">Feeding on my contributions</text>
+          {snake}
+          </svg>'''
+          open('dist/snake.svg', 'w').write(frame)
+          PY
+          python3 frame.py
       - uses: crazy-max/ghaction-github-pages@v4
         with:
           target_branch: output
