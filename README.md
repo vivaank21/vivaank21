@@ -22,7 +22,8 @@
 <a href="https://github.com/vivaank21/AccuBooks-ERP"><img width="1917" height="1026" alt="image" src="https://github.com/user-attachments/assets/1b27f72b-4562-4c5c-bea2-a42c500341ed" /></a>
 <a href="https://github.com/vivaank21/cloud-music"><img width="1882" height="902" alt="image" src="https://github.com/user-attachments/assets/97ae05a1-d81f-4a35-b79e-40fa33e856ed" />
 </a>
-<a href="https://github.com/vivaank21/CodeOven-main"><img width="49%" src="https://github-readme-stats.vercel.app/api/pin/?username=vivaank21&repo=CodeOven-main&theme=tokyonight&hide_border=true" alt="CodeOven" /></a>
+<a href="https://github.com/vivaank21/CodeOven-main"><img width="1906" height="896" alt="image" src="https://github.com/user-attachments/assets/023aef3c-8475-4c81-a69c-21f88dbc9088" />
+</a>
 <a href="https://github.com/vivaank21/puzzlesnap-ai"><img width="1891" height="900" alt="image" src="https://github.com/user-attachments/assets/3d5bcbca-0226-4f43-946c-04e112c905c2" />
 </a>
 
