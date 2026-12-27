@@ -19,7 +19,7 @@
 
 ## Featured Repositories
 
-<a href="https://github.com/vivaank21/AccuBooks-ERP"><img width="49%" src="https://github-readme-stats.vercel.app/api/pin/?username=vivaank21&repo=AccuBooks-ERP&theme=tokyonight&hide_border=true" alt="AccuBooks ERP" /></a>
+<a href="https://github.com/vivaank21/AccuBooks-ERP"><img width="1917" height="1026" alt="image" src="https://github.com/user-attachments/assets/1b27f72b-4562-4c5c-bea2-a42c500341ed" /></a>
 <a href="https://github.com/vivaank21/cloud-music"><img width="49%" src="https://github-readme-stats.vercel.app/api/pin/?username=vivaank21&repo=cloud-music&theme=tokyonight&hide_border=true" alt="Cloud Music" /></a>
 <a href="https://github.com/vivaank21/CodeOven-main"><img width="49%" src="https://github-readme-stats.vercel.app/api/pin/?username=vivaank21&repo=CodeOven-main&theme=tokyonight&hide_border=true" alt="CodeOven" /></a>
 <a href="https://github.com/vivaank21/puzzlesnap-ai"><img width="49%" src="https://github-readme-stats.vercel.app/api/pin/?username=vivaank21&repo=puzzlesnap-ai&theme=tokyonight&hide_border=true" alt="PuzzleSnap AI" /></a>
